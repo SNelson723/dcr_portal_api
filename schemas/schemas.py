@@ -12,7 +12,7 @@ class Employee(BaseModel):
     userid: int
     password: str
     dcr_email: str
-    is_admin: bool
+    employee_level: int
     dob: str
     
 class Token(BaseModel):

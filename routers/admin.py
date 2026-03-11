@@ -12,7 +12,7 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 @router.get("/all_employees", summary="Retrieves all employees in the company")
 async def get_all_employees(db: AsyncSession = Depends(get_db), admin: TokenData = Depends(get_current_user)):
   try:
-    query = text("SELECT userid, firstname, lastname, role, dcr_email, is_admin, dob, password_reset, security_question_reset FROM dcr_employees WHERE is_active = 1")
+    query = text("SELECT userid, firstname, lastname, role, dcr_email, employee_level, dob, password_reset, security_question_reset FROM dcr_employees WHERE is_active = 1")
     result = await db.execute(query)
     employees = result.mappings().all()
     return {"error": 0, "success": True, "employees": employees}
@@ -28,7 +28,7 @@ async def create_new_employee(req: Employee, db:AsyncSession = Depends(get_db), 
     found = result.mappings().first()
     
     if found is not None:
-      return {"error": 1, "succss": False, "msg": "Email already exists"}
+      return {"error": 1, "success": False, "msg": "Email already exists"}
     
     userid = 1
     query = text("SELECT MAX(userid) as userid FROM dcr_employees")
@@ -40,8 +40,8 @@ async def create_new_employee(req: Employee, db:AsyncSession = Depends(get_db), 
       
     hashed_password = pwd_context.hash(req.password)
       
-    query = text("""INSERT INTO dcr_employees (userid, role, firstname, lastname, password, dcr_email, is_admin, dob) 
-                    VALUES (:userid, :role, :firstname, :lastname, :password, :dcr_email, :is_admin, :dob)""")
+    query = text("""INSERT INTO dcr_employees (userid, role, firstname, lastname, password, dcr_email, employee_level, dob) 
+                    VALUES (:userid, :role, :firstname, :lastname, :password, :dcr_email, :employee_level, :dob)""")
     
     await db.execute(query, {
       "userid": userid,
@@ -50,7 +50,7 @@ async def create_new_employee(req: Employee, db:AsyncSession = Depends(get_db), 
       "lastname": req.lastname,
       "password": hashed_password,
       "dcr_email": req.dcr_email,
-      "is_admin": req.is_admin,
+      "employee_level": req.employee_level,
       "dob": req.dob
     })
     
@@ -63,13 +63,13 @@ async def create_new_employee(req: Employee, db:AsyncSession = Depends(get_db), 
 @router.put("/update_employee", summary="Updates the information of a specific employee")
 async def update_employee(userid: int, req: Employee, db: AsyncSession = Depends(get_db), admin: TokenData = Depends(get_current_user)):
   try:
-    query = text("""UPDATE dcr_employees SET role = :role, firstname = :firstname, lastname = :lastname, dcr_email = :dcr_email, is_admin = :is_admin, dob = :dob WHERE userid = :userid""")
+    query = text("""UPDATE dcr_employees SET role = :role, firstname = :firstname, lastname = :lastname, dcr_email = :dcr_email, employee_level = :employee_level, dob = :dob WHERE userid = :userid""")
     await db.execute(query, {
       "role": req.role,
       "firstname": req.firstname,
       "lastname": req.lastname,
       "dcr_email": req.dcr_email,
-      "is_admin": req.is_admin,
+      "employee_level": req.employee_level,
       "dob": req.dob,
       "userid": userid
     })
@@ -110,5 +110,16 @@ async def remove_employee(employee_id: int, db: AsyncSession = Depends(get_db), 
     
     await db.commit()
     return {"error": 0, "success": True, "msg": f"Employee removed successfully"}
+  except Exception as e:
+    return {"error": 2, "success": False, "msg": str(e)}
+  
+@router.get("/get_employee_levels", summary="Retrieves the employee levels of all employees")
+async def get_employee_levels(db: AsyncSession = Depends(get_db), admin: TokenData = Depends(get_current_user)):
+  try:
+    query = text("SELECT id, level FROM employee_levels")
+    result = await db.execute(query)
+    found = result.mappings().all()
+    
+    return {"error": 0, "success": True, "employee_levels": found}
   except Exception as e:
     return {"error": 2, "success": False, "msg": str(e)}

@@ -33,7 +33,7 @@ async def login_user(request: OAuth2PasswordRequestForm = Depends(), db: AsyncSe
       "role": user["role"],
       "userid": user["userid"],
       "dob": user["dob"],
-      "is_admin": user["is_admin"],
+      "employee_level": user["employee_level"],
       "password_reset": user["password_reset"],
       "security_question_reset": user["security_question_reset"]
     }
