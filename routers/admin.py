@@ -10,10 +10,10 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 @router.get("/all_employees", summary="Retrieves all employees in the company")
-async def get_all_employees(db: AsyncSession = Depends(get_db), admin: TokenData = Depends(get_current_user)):
+async def get_all_employees(employee_level: int, db: AsyncSession = Depends(get_db), admin: TokenData = Depends(get_current_user)):
   try:
-    query = text("SELECT userid, firstname, lastname, role, dcr_email, employee_level, dob, password_reset, security_question_reset FROM dcr_employees WHERE is_active = 1")
-    result = await db.execute(query)
+    query = text("SELECT userid, firstname, lastname, role, dcr_email, employee_level, dob, password_reset, security_question_reset FROM dcr_employees WHERE is_active = 1 AND employee_level <= :employee_level")
+    result = await db.execute(query, {"employee_level": employee_level})
     employees = result.mappings().all()
     return {"error": 0, "success": True, "employees": employees}
   except Exception as e:
@@ -61,9 +61,9 @@ async def create_new_employee(req: Employee, db:AsyncSession = Depends(get_db), 
     return {"error": 2, "success": False, "msg": str(e)}
   
 @router.put("/update_employee", summary="Updates the information of a specific employee")
-async def update_employee(userid: int, req: Employee, db: AsyncSession = Depends(get_db), admin: TokenData = Depends(get_current_user)):
+async def update_employee(req: Employee, db: AsyncSession = Depends(get_db), admin: TokenData = Depends(get_current_user)):
   try:
-    query = text("""UPDATE dcr_employees SET role = :role, firstname = :firstname, lastname = :lastname, dcr_email = :dcr_email, employee_level = :employee_level, dob = :dob WHERE userid = :userid""")
+    query = text("""UPDATE dcr_employees SET role = :role, firstname = :firstname, lastname = :lastname, employee_level = :employee_level, dob = :dob WHERE userid = :userid""")
     await db.execute(query, {
       "role": req.role,
       "firstname": req.firstname,
@@ -71,7 +71,7 @@ async def update_employee(userid: int, req: Employee, db: AsyncSession = Depends
       "dcr_email": req.dcr_email,
       "employee_level": req.employee_level,
       "dob": req.dob,
-      "userid": userid
+      "userid": req.userid
     })
     await db.commit()
     
