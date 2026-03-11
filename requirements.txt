@@ -1,0 +1,11 @@
+fastapi
+pydantic
+sqlalchemy
+psycopg2
+bcrypt==4.0.1
+passlib[bcrypt]
+uvicorn
+python-jose
+python-multipart
+dotenv
+asyncpg
