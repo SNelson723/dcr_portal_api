@@ -50,8 +50,8 @@ async def validate_security_answer(email: str, dob: str, answer: str, db: AsyncS
 @router.post("/create_or_update_security_answer", summary="Creates or updates a security answer for a specific employee")
 async def create_or_update_security_answer(userid: int, question_id: int, answer: str, db: AsyncSession = Depends(get_db), current_user: TokenData = Depends(get_current_user)):
   try:
-    query = text("""SELECT * FROM security_question_answers WHERE userid = :userid AND question_id = :question_id""")
-    result = await db.execute(query, {"userid": userid, "question_id": question_id})
+    query = text("""SELECT * FROM security_question_answers WHERE userid = :userid""")
+    result = await db.execute(query, {"userid": userid})
     found = result.mappings().first()
     
     if found is None:
